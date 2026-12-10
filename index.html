@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TEAM ZENO – AI Business Automation Platform</title>
+<meta name="claude:search" content="Interactive prototype of TEAM ZENO, an AI business automation dashboard for a roofing company. Three agents, Chase (marketing), Ace (sales) and Vera (support), share a CRM. Run a simulated homeowner journey, chat with the support bot and review escalations. Dark navy and electric blue SaaS look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{background:#060b1c;color:#dbe4ff;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;margin:0}
+.card{background:linear-gradient(160deg,#0e1838,#0a1230);border:1px solid rgba(120,160,255,.14);border-radius:16px;padding:16px}
+.btn{background:#2f6bff;color:#fff;border-radius:10px;padding:8px 14px;font-weight:600;font-size:14px;display:inline-flex;gap:6px;align-items:center;box-shadow:0 0 20px rgba(47,107,255,.35)}
+.btn:hover{background:#4a80ff}.btn.g{background:#14224a;box-shadow:none;border:1px solid rgba(120,160,255,.2)}
+.pulse{animation:p 1.2s infinite}@keyframes p{50%{opacity:.4}}
+.flow{stroke-dasharray:6 6;animation:d 1s linear infinite}@keyframes d{to{stroke-dashoffset:-12}}
+.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:translateY(6px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head>
+<body><div id="root"></div>
+<script>
+const {useState,useRef,useEffect}=React;const html=htm.bind(React.createElement);
+const P={dash:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",bot:"M12 8V4H8M4 8h16v12H4zM2 14h2M20 14h2M15 13v2M9 13v2",chase:"M3 11v2l14 6V5zM17 9a3 3 0 010 6M7 14v5h3l-1-4",ace:"M12 2a10 10 0 100 20 10 10 0 000-20zM12 8a4 4 0 100 8 4 4 0 000-8z",vera:"M4 14v-2a8 8 0 0116 0v2M4 14h3v5H4zM17 14h3v5h-3z",crm:"M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",flow:"M3 3h6v6H3zM15 15h6v6h-6zM6 9v6a3 3 0 003 3h6",alert:"M12 3L2 21h20zM12 10v5M12 18h.01",lab:"M9 3h6M10 3v6L4 19a2 2 0 002 3h12a2 2 0 002-3l-6-10V3",play:"M6 4l14 8-14 8z",check:"M4 12l5 5L20 6",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",cal:"M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",user:"M12 3a4 4 0 100 8 4 4 0 000-8zM4 21a8 8 0 0116 0",zap:"M13 2L3 14h8l-1 8 10-12h-8z",reset:"M3 12a9 9 0 109-9M3 4v5h5"};
+const Ic=({n,s=18})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d=${P[n]}/></svg>`;
+const AG={chase:{n:"Chase",r:"Marketing AI",c:"#f59e0b",i:"chase",d:"Captures leads from Meta Ads, Google Ads and website forms"},ace:{n:"Ace",r:"Sales AI",c:"#4d8dff",i:"ace",d:"Follows up, qualifies homeowners and books consultations"},vera:{n:"Vera",r:"Support AI",c:"#2dd4a0",i:"vera",d:"Answers FAQs and escalates tough questions to staff"}};
+const SC={New:"#4d8dff",Contacted:"#f59e0b",Qualified:"#a78bfa",Booked:"#2dd4a0",Won:"#22c55e",Lost:"#64748b"};
+const Badge=({s})=>html`<span class="text-xs font-semibold px-2 py-0.5 rounded-full" style=${{background:SC[s]+"22",color:SC[s]}}>${s}</span>`;
+const Kpi=({l,v,d,c="#4d8dff"})=>html`<div class="card"><div class="text-xs text-slate-400">${l}</div><div class="text-2xl font-bold mt-1" style=${{color:c}}>${v}</div><div class="text-xs text-emerald-400 mt-1">${d}</div></div>`;
+const Bars=({d,c="#4d8dff",l})=>html`<div class="flex items-end gap-2 h-32">${d.map((v,i)=>html`<div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t-md" style=${{height:v/Math.max(...d)*100+"%",background:`linear-gradient(${c},${c}55)`}}></div><span class="text-[10px] text-slate-500">${l[i]}</span></div>`)}</div>`;
+const H=({t,s,children})=>html`<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold text-white">${t}</h2><p class="text-sm text-slate-400">${s}</p></div>${children}</div>`;
+
+const L0=[
+{id:1,name:"Karen Whitfield",city:"Frisco, TX",src:"Meta Ads",svc:"Full roof replacement",st:"Booked",val:21400},
+{id:2,name:"James Okafor",city:"Round Rock, TX",src:"Google Ads",svc:"Storm damage repair",st:"Qualified",val:9800},
+{id:3,name:"Linda Brooks",city:"Tampa, FL",src:"Website Form",svc:"Roof inspection",st:"Booked",val:6200},
+{id:4,name:"Robert Delgado",city:"Phoenix, AZ",src:"Meta Ads",svc:"Metal roof estimate",st:"Contacted",val:27500},
+{id:5,name:"Susan Patel",city:"Charlotte, NC",src:"Google Ads",svc:"Shingle replacement",st:"New",val:15300},
+{id:6,name:"Tom Henderson",city:"Denver, CO",src:"Website Form",svc:"Gutter + roof repair",st:"Won",val:12900},
+{id:7,name:"Angela Ruiz",city:"Atlanta, GA",src:"Meta Ads",svc:"Leak repair",st:"Lost",val:3400},
+{id:8,name:"Brian Costello",city:"Nashville, TN",src:"Google Ads",svc:"Hail damage claim",st:"Qualified",val:18700}];
+const CHAT0=[["lead","Hi, I got a quote request in but haven't heard back. Is the estimate free?"],["ace","Hi Karen, Ace from Summit Ridge Roofing. Yes, estimates are free. Does Thursday at 10 AM work?"],["lead","Thursday works."],["ace","Booked. Estimator Dave Ruiz will see you at 10 AM. You'll get a text reminder the day before."]];
+const VERA0=[["vera","Hi, I'm Vera from Summit Ridge Roofing. Ask me about pricing, warranties, financing or storm claims."]];
+const APP0=[{d:0,t:"9:00 AM",n:"Karen Whitfield",k:"Estimate"},{d:1,t:"1:30 PM",n:"Linda Brooks",k:"Inspection"},{d:2,t:"11:00 AM",n:"Brian Costello",k:"Claim review"},{d:4,t:"3:00 PM",n:"James Okafor",k:"Estimate"}];
+const EXC0=[{id:1,type:"Failed workflow",ag:"chase",t:"Meta lead form sync timed out (3 leads delayed)",st:"open",ts:"8:42 AM"},{id:2,type:"Human review",ag:"ace",t:"Robert Delgado asked for a $4,000 discount. Needs manager approval.",st:"open",ts:"9:15 AM"},{id:3,type:"Human review",ag:"vera",t:"Customer reports interior water stain after repair. Possible warranty claim.",st:"open",ts:"10:03 AM"}];
+const FAQ=[[/hour|open|close/,"We're open Mon–Sat, 7 AM–6 PM, with 24/7 emergency tarping for storm damage."],[/financ|payment|afford/,"Yes. We offer 0% APR for 18 months and low monthly plans through approved lenders. A consultant can walk you through it."],[/warrant/,"Roof replacements include a 25-year workmanship warranty plus the manufacturer's shingle warranty."],[/insur|claim|storm|hail/,"We handle insurance claims end to end: inspection, photo report, and working with your adjuster."],[/cost|price|estimate|quote/,"Estimates are free. Typical asphalt replacement in your area runs $9,500–$18,000 depending on size and pitch."]];
+const SIM=[{n:"chase",a:"chase",t:"Chase captures a roofing estimate request from the website form"},{n:"crm",a:"chase",t:"CRM stores Michael Turner as a new lead"},{n:"ace",a:"ace",t:"Ace texts Michael within 12 seconds"},{n:"ace",a:"ace",t:"Ace qualifies him: homeowner, 18-year-old shingles, insurance claim open"},{n:"booking",a:"ace",t:"Ace books a consultation for Thu 2:00 PM with Dave Ruiz"},{n:"crm",a:"ace",t:"CRM status updates to Booked"},{n:"vera",a:"vera",t:"Vera answers a customer FAQ about financing"},{n:"support",a:"vera",t:"Vera cannot answer a custom-order question and escalates to Sarah Mitchell"}];
+const NAV=[["dash","Overview","dash"],["agents","AI Agents","bot"],["chase","Chase","chase"],["ace","Ace","ace"],["vera","Vera","vera"],["crm","CRM","crm"],["flow","Workflow","flow"],["exc","Exceptions","alert"],["lab","Simulation Lab","lab"]];
+
+function App(){
+const [pg,setPg]=useState("dash");const [leads,setLeads]=useState(L0);const [chat,setChat]=useState(CHAT0);const [vm,setVm]=useState(VERA0);
+const [apps,setApps]=useState(APP0);const [exc,setExc]=useState(EXC0);const [feed,setFeed]=useState([]);const [step,setStep]=useState(-1);const [run,setRun]=useState(false);
+const [on,setOn]=useState({chase:true,ace:true,vera:true});const tm=useRef();
+const log=(a,t)=>setFeed(f=>[{a,t,k:Math.random()},...f].slice(0,30));
+const upd=st=>setLeads(l=>l.map(x=>x.id===99?{...x,st}:x));
+const apply=i=>{setStep(i);log(SIM[i].a,SIM[i].t);
+if(i==0)setLeads(l=>[{id:99,name:"Michael Turner",city:"Plano, TX",src:"Website Form",svc:"Roof estimate: hail damage",st:"New",val:14800},...l.filter(x=>x.id!==99)]);
+if(i==2){upd("Contacted");setChat(c=>[...c,["ace","Hi Michael, this is Ace from Summit Ridge Roofing. Thanks for your estimate request! Are you the homeowner at 4412 Maple Creek Dr?"]])}
+if(i==3){upd("Qualified");setChat(c=>[...c,["lead","Yes, I own it. Hail hit us last month and the roof is about 18 years old."],["ace","Sorry to hear that. Do you have an open insurance claim? We can document the damage for your adjuster."],["lead","Yes, claim opened last week."]])}
+if(i==4){setApps(a=>[...a,{d:3,t:"2:00 PM",n:"Michael Turner",k:"Estimate",sim:1}]);setChat(c=>[...c,["ace","Great. I've booked a free consultation for Thursday at 2:00 PM with Dave Ruiz. Reply C to confirm."],["lead","C"]])}
+if(i==5)upd("Booked");
+if(i==6)setVm(m=>[...m,["user","Do you offer financing?"],["vera",FAQ[1][1]]]);
+if(i==7){setVm(m=>[...m,["user","Can you match a competitor's quote on a custom copper standing-seam roof?"],["vera","I want you to get an accurate answer on that. I've passed it to Sarah Mitchell, who will call you within 2 hours."]]);setExc(e=>[{id:99,type:"Human review",ag:"vera",t:"Custom copper roof quote match. Assigned to Sarah Mitchell.",st:"open",ts:"Just now",sim:1},...e]);setRun(false)}};
+const reset=()=>{clearInterval(tm.current);setRun(false);setStep(-1);setLeads(l=>l.filter(x=>x.id!==99));setChat(CHAT0);setVm(VERA0);setApps(a=>a.filter(x=>!x.sim));setExc(e=>e.filter(x=>!x.sim));setFeed([])};
+const start=()=>{reset();setRun(true);setPg("lab");let i=0;setTimeout(()=>{apply(0);i=1;tm.current=setInterval(()=>{if(i<SIM.length)apply(i++);else clearInterval(tm.current)},1900)},300)};
+useEffect(()=>()=>clearInterval(tm.current),[]);
+const S={setApps,setStep,setFeed,leads,setLeads,chat,setChat,vm,setVm,apps,exc,setExc,feed,step,run,on,setOn,start,reset,log};
+const Pg={dash:Dash,agents:Agents,chase:Chase,ace:Ace,vera:Vera,crm:CRM,flow:Flow,exc:Exc,lab:Lab2}[pg];
+const open=exc.filter(e=>e.st=="open").length;
+const item=([k,l,i])=>html`<button key=${k} onClick=${()=>setPg(k)} class=${"flex items-center gap-2 px-3 py-2 rounded-lg text-sm whitespace-nowrap "+(pg==k?"bg-[#2f6bff] text-white":"text-slate-400 hover:bg-white/5")}><${Ic} n=${i} s=${16}/>${l}${k=="exc"&&open?html`<span class="ml-auto text-[10px] bg-red-500 text-white rounded-full px-1.5">${open}</span>`:""}</button>`;
+return html`<div class="md:flex min-h-screen">
+<aside class="hidden md:flex w-56 shrink-0 flex-col gap-1 p-4 border-r border-white/10 bg-[#050919] sticky top-0 h-screen">
+<div class="flex items-center gap-2 mb-5 text-white font-extrabold tracking-tight"><span class="w-8 h-8 rounded-lg bg-[#2f6bff] grid place-items-center shadow-[0_0_20px_#2f6bff]"><${Ic} n="zap"/></span>TEAM ZENO</div>${NAV.map(item)}
+<div class="mt-auto text-xs text-slate-500">Summit Ridge Roofing<br/>Demo workspace</div></aside>
+<div class="md:hidden sticky top-0 z-20 bg-[#050919] border-b border-white/10 p-2"><div class="font-extrabold text-white px-2 pb-1">TEAM ZENO</div><div class="flex gap-1 overflow-x-auto">${NAV.map(item)}</div></div>
+<main class="flex-1 min-w-0 p-4 md:p-8 max-w-6xl"><${Pg} ...${S} go=${setPg}/></main></div>`}
+
+function Dash({leads,apps,feed}){const bk=leads.filter(l=>l.st=="Booked"||l.st=="Won").length;
+return html`<div><${H} t="Overview" s="Summit Ridge Roofing · all three agents, this week"/>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3"><${Kpi} l="Leads captured" v=${(1240+leads.length).toLocaleString()} d="+18% vs last week"/><${Kpi} l="Consultations booked" v=${204+bk} d="+9%" c="#2dd4a0"/><${Kpi} l="Lead-to-booking rate" v="19.2%" d="+2.1 pts" c="#a78bfa"/><${Kpi} l="Pipeline value" v="$2.41M" d="+$312K" c="#f59e0b"/></div>
+<div class="grid lg:grid-cols-3 gap-3 mt-3"><div class="card lg:col-span-2"><div class="font-semibold text-white mb-3">Leads per day</div><${Bars} d=${[42,58,51,73,66,89,97]} l=${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]}/></div>
+<div class="card"><div class="font-semibold text-white mb-3">Lead sources</div>${[["Meta Ads",46,"#4d8dff"],["Google Ads",34,"#f59e0b"],["Website",20,"#2dd4a0"]].map(([n,v,c])=>html`<div class="mb-3"><div class="flex justify-between text-xs mb-1"><span>${n}</span><span>${v}%</span></div><div class="h-2 rounded bg-white/10"><div class="h-2 rounded" style=${{width:v+"%",background:c}}></div></div></div>`)}</div></div>
+<div class="card mt-3"><div class="font-semibold text-white mb-3">Agent activity</div>${feed.length?feed.slice(0,5).map(f=>html`<${Act} f=${f}/>`):html`<p class="text-sm text-slate-400">No activity yet. Run the homeowner journey in Simulation Lab.</p>`}</div></div>`}
+const Act=({f})=>html`<div class="pop flex items-center gap-2 text-sm py-1.5"><span class="w-2 h-2 rounded-full shrink-0" style=${{background:AG[f.a].c}}></span><b style=${{color:AG[f.a].c}}>${AG[f.a].n}</b><span class="text-slate-300">${f.t}</span></div>`;
+
+function Agents({on,setOn,go}){const st={chase:["Leads today: 97","Avg response: 4 s"],ace:["Follow-ups sent: 143","Bookings today: 12"],vera:["Chats resolved: 61","Escalated: 4"]};
+return html`<div><${H} t="AI Agents" s="Three specialists, one shared CRM"/><div class="grid md:grid-cols-3 gap-3">${Object.entries(AG).map(([k,a])=>html`<div class="card" style=${{borderColor:a.c+"55"}}><div class="flex items-center justify-between"><span class="w-11 h-11 rounded-xl grid place-items-center" style=${{background:a.c+"22",color:a.c}}><${Ic} n=${a.i} s=${22}/></span><span class="text-xs flex items-center gap-1.5" style=${{color:on[k]?a.c:"#64748b"}}><span class=${"w-2 h-2 rounded-full "+(on[k]?"pulse":"")} style=${{background:on[k]?a.c:"#64748b"}}></span>${on[k]?"Active":"Paused"}</span></div>
+<div class="mt-3 text-lg font-bold text-white">${a.n}</div><div class="text-sm" style=${{color:a.c}}>${a.r}</div><p class="text-sm text-slate-400 mt-2">${a.d}</p>${st[k].map(s=>html`<div class="text-xs text-slate-300 mt-1">${s}</div>`)}
+<div class="flex gap-2 mt-4"><button class="btn g" onClick=${()=>setOn({...on,[k]:!on[k]})}>${on[k]?"Pause":"Resume"}</button><button class="btn" style=${{background:a.c}} onClick=${()=>go(k)}>Open</button></div></div>`)}</div></div>`}
+
+function Chase({leads,setLeads,log}){const [n,setN]=useState(0);const add=()=>{const p=[["Diane Foster","Austin, TX","Meta Ads"],["Greg Nowak","Tampa, FL","Google Ads"],["Maria Santos","Phoenix, AZ","Website Form"]][n%3];setN(n+1);setLeads(l=>[{id:200+n,name:p[0],city:p[1],src:p[2],svc:"Roof estimate",st:"New",val:13500},...l]);log("chase","Captured "+p[0]+" from "+p[2])};
+const C=[["Storm Damage Roof Repair · DFW","Meta",412,"$18.40","4.2%"],["Roof Replacement Near Me · Austin","Google",318,"$24.10","5.1%"],["Free Roof Inspection · Tampa","Meta",276,"$15.75","3.8%"],["Metal Roofing Estimates · Phoenix","Google",164,"$29.60","4.6%"]];
+return html`<div><${H} t="Chase · Marketing" s="Campaign performance and live lead capture"><button class="btn" style=${{background:AG.chase.c}} onClick=${add}><${Ic} n="zap" s=${16}/>Capture a test lead</button></${H}>
+<div class="card overflow-x-auto"><table class="w-full text-sm min-w-[520px]"><thead class="text-slate-400 text-left"><tr><th class="py-2">Campaign</th><th>Channel</th><th>Leads</th><th>Cost/lead</th><th>Conv.</th></tr></thead><tbody>${C.map(r=>html`<tr class="border-t border-white/10">${r.map((c,i)=>html`<td class=${"py-2.5 "+(i==0?"text-white":"")}>${c}</td>`)}</tr>`)}</tbody></table></div>
+<div class="card mt-3"><div class="font-semibold text-white mb-3">Latest captured leads</div>${leads.slice(0,5).map(l=>html`<div class="pop flex justify-between text-sm py-1.5 border-b border-white/5"><span class="text-white">${l.name} <span class="text-slate-500">${l.city}</span></span><span class="text-amber-400">${l.src}</span></div>`)}</div></div>`}
+
+function Ace({leads,chat,setChat,apps}){const [b,setB]=useState(false);
+const play=()=>{setB(true);const m=[["ace","Hi Robert, following up on your metal roof estimate. Still interested?"],["lead","Yes, but your price is higher than another quote."],["ace","Understood. I'll have a manager review options and call you today."]];m.forEach((x,i)=>setTimeout(()=>{setChat(c=>[...c,x]);if(i==2)setB(false)},(i+1)*1100))};
+const cols=["New","Contacted","Qualified","Booked"];const D=["Mon","Tue","Wed","Thu","Fri"];
+return html`<div><${H} t="Ace · Sales" s="Pipeline, conversations and appointments"/>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${cols.map(c=>html`<div class="card p-3"><div class="flex justify-between mb-2"><${Badge} s=${c}/><span class="text-xs text-slate-400">${leads.filter(l=>l.st==c).length}</span></div>${leads.filter(l=>l.st==c).map(l=>html`<div class="pop rounded-lg bg-white/5 p-2 mb-2 text-xs"><div class="text-white font-medium">${l.name}</div><div class="text-slate-400">${l.svc}</div><div class="text-blue-300">$${l.val.toLocaleString()}</div></div>`)}</div>`)}</div>
+<div class="grid lg:grid-cols-2 gap-3 mt-3"><div class="card"><div class="flex justify-between items-center mb-3"><span class="font-semibold text-white">Live SMS conversation</span><button class="btn g" disabled=${b} onClick=${play}><${Ic} n="play" s=${14}/>Simulate follow-up</button></div><${Msgs} m=${chat} c=${AG.ace.c}/></div>
+<div class="card"><div class="font-semibold text-white mb-3">Appointments this week</div>${D.map((d,i)=>html`<div class="flex gap-3 py-2 border-b border-white/5 text-sm"><span class="w-10 text-slate-400">${d}</span><div class="flex-1 flex flex-wrap gap-2">${apps.filter(a=>a.d==i).map(a=>html`<span class="pop rounded-lg px-2 py-1 text-xs" style=${{background:AG.ace.c+"25",color:"#b9d0ff"}}>${a.t} · ${a.n} · ${a.k}</span>`)}</div></div>`)}</div></div></div>`}
+
+const Msgs=({m,c})=>{const r=useRef();useEffect(()=>{r.current&&(r.current.scrollTop=r.current.scrollHeight)},[m.length]);
+return html`<div ref=${r} class="h-72 overflow-y-auto space-y-2 pr-1">${m.map((x,i)=>{const me=x[0]=="lead"||x[0]=="user";return html`<div key=${i} class=${"pop flex "+(me?"justify-start":"justify-end")}><div class="max-w-[80%] rounded-2xl px-3 py-2 text-sm" style=${me?{background:"#17224a"}:{background:c+"30",border:"1px solid "+c+"55"}}>${x[1]}</div></div>`})}</div>`};
+
+function Vera({vm,setVm,setExc}){const [q,setQ]=useState("");const send=e=>{e&&e.preventDefault();if(!q.trim())return;const t=q.toLowerCase();const f=FAQ.find(x=>x[0].test(t));setVm(m=>[...m,["user",q]]);setQ("");
+setTimeout(()=>{if(f)setVm(m=>[...m,["vera",f[1]]]);else{setVm(m=>[...m,["vera","I'm not certain about that, so I've escalated it to a team member who will reach out shortly."]]);setExc(x=>[{id:Date.now(),type:"Human review",ag:"vera",t:"Unanswered question: \u201c"+q+"\u201d",st:"open",ts:"Just now"},...x])}},700)};
+return html`<div><${H} t="Vera · Support" s="Try: warranty, financing, hours, or something unusual"/><div class="grid lg:grid-cols-3 gap-3"><div class="card lg:col-span-2"><${Msgs} m=${vm} c=${AG.vera.c}/>
+<form onSubmit=${send} class="flex gap-2 mt-3"><input value=${q} onChange=${e=>setQ(e.target.value)} placeholder="Ask Vera a question" class="flex-1 min-w-0 rounded-lg bg-[#101a3c] border border-white/10 px-3 py-2 text-sm outline-none focus:border-emerald-400"/><button class="btn" style=${{background:AG.vera.c,color:"#04231a"}}><${Ic} n="send" s=${16}/>Send</button></form>
+<div class="flex flex-wrap gap-2 mt-2">${["What's your warranty?","Do you offer financing?","Can you install solar tiles?"].map(s=>html`<button type="button" class="btn g" onClick=${()=>setQ(s)}>${s}</button>`)}</div></div>
+<div class="card"><div class="font-semibold text-white mb-2">Human escalation</div><p class="text-sm text-slate-400">Questions Vera can't answer go to the Exception Center and are assigned to staff.</p><div class="mt-3 flex items-center gap-2 text-sm"><span class="w-8 h-8 rounded-full bg-emerald-500/20 grid place-items-center text-emerald-300"><${Ic} n="user" s=${16}/></span><div><div class="text-white">Sarah Mitchell</div><div class="text-xs text-emerald-400">Online · Customer Care</div></div></div></div></div></div>`}
+
+function CRM({leads}){const [f,setF]=useState("All");const R=leads.filter(l=>f=="All"||l.st==f);
+return html`<div><${H} t="CRM" s="Customer records and lead status, updated by all three agents"/><div class="flex flex-wrap gap-2 mb-3">${["All",...Object.keys(SC)].map(s=>html`<button onClick=${()=>setF(s)} class=${"btn "+(f==s?"":"g")}>${s}</button>`)}</div>
+<div class="card overflow-x-auto"><table class="w-full text-sm min-w-[640px]"><thead class="text-slate-400 text-left"><tr><th class="py-2">Customer</th><th>Location</th><th>Source</th><th>Service</th><th>Value</th><th>Status</th></tr></thead><tbody>${R.map(l=>html`<tr key=${l.id} class="border-t border-white/10 pop"><td class="py-2.5 text-white">${l.name}</td><td>${l.city}</td><td>${l.src}</td><td>${l.svc}</td><td>$${l.val.toLocaleString()}</td><td><${Badge} s=${l.st}/></td></tr>`)}</tbody></table></div></div>`}
+
+function Flow({step}){const act=step>=0?SIM[step].n:"";const N=(k,l,c,x,y)=>html`<g transform=${`translate(${x},${y})`}><rect width="120" height="52" rx="12" fill=${act==k?c+"44":"#0e1838"} stroke=${c} stroke-width=${act==k?3:1.2}/><text x="60" y="31" text-anchor="middle" fill="#fff" font-size="14" font-weight="600">${l}</text></g>`;
+const E=(x1,x2,y,on)=>html`<line x1=${x1} y1=${y} x2=${x2} y2=${y} stroke=${on?"#4d8dff":"#2a3866"} stroke-width="2.5" class=${on?"flow":""}/>`;
+return html`<div><${H} t="Workflow" s="Highlights the live step while the simulation runs"/><div class="card overflow-x-auto"><svg viewBox="0 0 760 250" class="w-full min-w-[620px]">
+${E(140,190,56,act=="crm"||act=="ace")}${E(310,360,56,act=="ace"||act=="booking")}${E(480,530,56,act=="booking")}${E(140,190,196,act=="support")}
+${N("chase","Chase","#f59e0b",20,30)}${N("crm","CRM","#a78bfa",190,30)}${N("ace","Ace","#4d8dff",360,30)}${N("booking","Booking","#2dd4a0",530,30)}
+${N("vera","Vera","#2dd4a0",20,170)}${N("support","Human support","#f87171",190,170)}
+<text x="20" y="130" fill="#94a3b8" font-size="12">Marketing → sales path</text><text x="20" y="240" fill="#94a3b8" font-size="12">Support path: FAQs resolved by Vera, unknowns escalated</text></svg></div>
+<div class="grid md:grid-cols-2 gap-3 mt-3"><div class="card text-sm text-slate-300"><b class="text-white">Sales path.</b> Chase captures the lead, the CRM stores it, Ace qualifies and books, and the CRM status updates.</div><div class="card text-sm text-slate-300"><b class="text-white">Support path.</b> Vera answers common questions and hands everything else to a human with full context.</div></div></div>`}
+
+function Exc({exc,setExc}){const done=id=>setExc(e=>e.map(x=>x.id==id?{...x,st:"resolved"}:x));
+return html`<div><${H} t="Exception Center" s="Failed workflows and human-review cases"/>${exc.map(e=>html`<div key=${e.id} class="card mb-3 pop flex flex-wrap items-center gap-3 justify-between" style=${{opacity:e.st=="open"?1:.55}}><div class="flex gap-3 items-start"><span class="w-2.5 h-2.5 rounded-full mt-1.5" style=${{background:AG[e.ag].c}}></span><div><div class="text-white text-sm">${e.t}</div><div class="text-xs text-slate-400">${e.type} · ${AG[e.ag].n} · ${e.ts}</div></div></div>${e.st=="open"?html`<button class="btn g" onClick=${()=>done(e.id)}><${Ic} n="check" s=${14}/>Mark resolved</button>`:html`<span class="text-xs text-emerald-400">Resolved</span>`}</div>`)}</div>`}
+
+function Lab({step,run,start,reset,chat,vm}){
+return html`<div><${H} t="Simulation Lab" s="One homeowner, all three agents"><div class="flex gap-2"><button class="btn" disabled=${run} onClick=${start}><${Ic} n="play" s=${16}/>${run?"Running…":"Run homeowner journey"}</button><button class="btn g" onClick=${reset}><${Ic} n="reset" s=${16}/>Reset</button></div></${H}>
+<div class="grid lg:grid-cols-2 gap-3"><div class="card"><div class="font-semibold text-white mb-3">Journey timeline</div>${SIM.map((s,i)=>html`<div class=${"flex gap-3 py-2 text-sm "+(i>step?"opacity-30":"pop")}><span class="w-6 h-6 rounded-full grid place-items-center text-xs shrink-0 "+(i==step&&run?"pulse":"")} style=${{background:AG[s.a].c,color:"#04101f"}}>${i<step||(!run&&i==step)?html`<${Ic} n="check" s=${13}/>`:i+1}</span><span class=${i==step?"text-white":"text-slate-300"}>${s.t}</span></div>`)}
+${step<0?html`<p class="text-sm text-slate-400 mt-2">Michael Turner in Plano, TX asks for a roofing estimate after hail damage. Press run to watch it unfold.</p>`:""}</div>
+<div class="card"><div class="font-semibold text-white mb-3">${step>=6?"Vera chat":"Ace conversation"}</div><${Msgs} m=${step>=6?vm:chat} c=${step>=6?AG.vera.c:AG.ace.c}/></div></div>
+${step==7?html`<div class="card mt-3 pop border-emerald-400/40 text-sm text-slate-200">Journey complete: lead captured, qualified and booked without staff effort. One question was escalated to a human, and it now sits in the Exception Center.</div>`:""}</div>`}
+const Bub=({m,tp,c})=>{const r=useRef();useEffect(()=>{r.current&&(r.current.scrollTop=r.current.scrollHeight)},[m.length,tp]);const L=x=>x=='lead'||x=='user';
+return html`<div ref=${r} class="overflow-y-auto space-y-2 pr-1 h-full">${m.map((x,i)=>html`<div key=${i} class=${'pop flex '+(L(x[0])?'justify-start':'justify-end')}><div class="max-w-[85%] rounded-2xl px-3 py-2 text-xs" style=${L(x[0])?{background:'#1b2752'}:{background:c+'30',border:'1px solid '+c+'55'}}>${x[1]}</div></div>`)}${tp?html`<div class=${'flex '+(L(tp)?'justify-start':'justify-end')}><div class="rounded-2xl px-3 py-2.5 flex gap-1" style=${L(tp)?{background:'#1b2752'}:{background:c+'30'}}>${[0,1,2].map(i=>html`<span class="w-1.5 h-1.5 rounded-full bg-slate-300 pulse" style=${{animationDelay:i*.2+'s'}}></span>`)}</div></div>`:''}</div>`};
+function Lab2({setLeads,setChat,setVm,setExc,setApps,setStep,setFeed,log}){
+const [f,sF]=useState({}),[fk,sFk]=useState(''),[sub,sSub]=useState(0),[lg,sLg]=useState([]),[rec,sRec]=useState(null),[pm,sPm]=useState([]),[tp,sTp]=useState(null),[sl,sSl]=useState(-1),[vz,sVz]=useState([]),[vt,sVt]=useState(null),[ph,sPh]=useState(-1),[run,sRun]=useState(false),[sp,sSp]=useState(1);
+const rid=useRef(0),spd=useRef(1),t0=useRef(0),cr=useRef();spd.current=sp;
+useEffect(()=>()=>{rid.current++},[]);
+useEffect(()=>{cr.current&&(cr.current.scrollTop=cr.current.scrollHeight)},[lg.length]);
+const reset=()=>{rid.current++;sRun(false);sF({});sFk('');sSub(0);sLg([]);sRec(null);sPm([]);sTp(null);sSl(-1);sVz([]);sVt(null);sPh(-1);setLeads(l=>l.filter(x=>x.id!==99));setApps(a=>a.filter(x=>!x.sim));setExc(e=>e.filter(x=>!x.sim));setChat(CHAT0);setVm(VERA0);setStep(-1);setFeed([])};
+const go=async()=>{reset();const id=rid.current;sRun(true);t0.current=performance.now();
+const S=async ms=>{await new Promise(r=>setTimeout(r,ms/spd.current));if(rid.current!==id)throw 0};
+const L=(a,t)=>{sLg(g=>[...g,{a,t,ts:'+'+((performance.now()-t0.current)/1000).toFixed(1)+'s'}]);log(a,t)};
+const ty=async(k,t)=>{sFk(k);for(let i=1;i<=t.length;i++){sF(x=>({...x,[k]:t.slice(0,i)}));await S(30)}await S(250)};
+const say=async(w,t)=>{sTp(w);await S(800+t.length*16);sTp(null);sPm(m=>[...m,[w,t]]);setChat(c=>[...c,[w,t]])};
+const vsay=async(w,t)=>{sVt(w);await S(w=='vera'?1300:600+t.length*20);sVt(null);sVz(m=>[...m,[w,t]]);setVm(m=>[...m,[w,t]])};
+const st=s=>{sRec(r=>({...r,st:s}));setLeads(l=>l.map(x=>x.id===99?{...x,st:s}:x))};
+try{sPh(0);setStep(0);
+await ty('name','Michael Turner');await ty('phone','(972) 555-0148');await ty('email','m.turner82@gmail.com');await ty('addr','4412 Maple Creek Dr, Plano, TX 75074');await ty('svc','Roof replacement: hail damage');await ty('msg','Hail hit us last month. Roof is 18 years old and an insurance claim is open. Need an estimate ASAP.');
+sFk('');sSub(1);await S(900);sSub(2);
+L('chase','Form submission received from summitridgeroofing.com/free-estimate');await S(900);
+L('chase','Source tagged: Google Ads, campaign “Roof Replacement Near Me” ($24.10 per lead)');await S(1000);
+L('chase','Checks passed: mobile number valid, address in service area (Collin County, TX), no duplicate');await S(1100);
+L('chase','Lead score 86/100: homeowner, hail damage, insurance claim');await S(900);
+sPh(1);setStep(1);const R={id:'L-10482',name:'Michael Turner',city:'Plano, TX',src:'Google Ads',svc:'Roof replacement: hail damage',st:'New',val:14800,score:86};
+sRec(R);setLeads(l=>[{...R,id:99},...l.filter(x=>x.id!==99)]);L('crm','Record L-10482 created with status New');await S(1300);
+sPh(2);setStep(2);L('ace','Hot-lead trigger fired. Starting SMS follow-up');await S(900);L('ace','Sending first SMS to (972) 555-0148');
+await say('ace','Hi Michael, this is Ace with Summit Ridge Roofing. We got your roof estimate request for 4412 Maple Creek Dr. Are you the homeowner?');st('Contacted');L('crm','Status changed to Contacted');await S(900);
+await say('lead','Yes I am');await S(500);
+await say('ace','Thanks! Was the damage from the recent hail storm, and do you have an insurance claim open?');await S(700);
+await say('lead','Yes, claim opened last week. Roof is about 18 years old.');
+L('ace','Qualified: owns home, storm damage, active claim, urgent timeline');st('Qualified');L('crm','Status changed to Qualified');await S(1000);
+sPh(3);setStep(3);await say('ace','You qualify for our free storm-damage inspection. I have Thu 2:00 PM or Fri 9:30 AM open. Which works better?');await S(800);
+await say('lead','Thursday at 2 works');sSl(0);L('ace','Checking estimator Dave Ruiz’s calendar: Thu 2:00 PM is open');await S(1200);
+setStep(4);setApps(a=>[...a,{d:3,t:'2:00 PM',n:'Michael Turner',k:'Estimate',sim:1}]);L('ace','Appointment booked: Thu 2:00 PM with Dave Ruiz');
+await say('ace','Booked! Dave Ruiz will inspect your roof Thursday at 2:00 PM. A confirmation is on its way to your email.');L('ace','Confirmation email sent and reminder sequence scheduled');await S(800);
+setStep(5);st('Booked');L('crm','Status changed to Booked, estimated value $14,800');await S(1700);
+sPh(4);setStep(6);await vsay('user','Do you offer financing?');L('vera','Matched FAQ “Financing” (confidence 96%)');await vsay('vera',FAQ[1][1]);await S(1300);
+await vsay('user','Can you match a competitor’s quote on a custom copper standing-seam roof?');L('vera','Knowledge base search: no confident match (31%)');await S(900);setStep(7);
+L('vera','Escalating to a human: Sarah Mitchell, Customer Care');await vsay('vera','I want you to get an accurate answer, so I’ve passed this to Sarah Mitchell. She’ll call you within 2 hours.');
+setExc(e=>[{id:99,type:'Human review',ag:'vera',t:'Custom copper roof quote match. Assigned to Sarah Mitchell.',st:'open',ts:'Just now',sim:1},...e]);L('vera','Case created in the Exception Center with the full transcript');sPh(5);sRun(false)}catch(e){}};
+const Fl=(k,l,big)=>html`<div class="mb-2"><div class="text-[11px] text-slate-400 mb-0.5">${l}</div><div class="rounded-md bg-[#101a3c] border px-2 py-1.5 text-xs text-white break-words" style=${{minHeight:big?'52px':'28px',borderColor:fk==k?'#4d8dff':'rgba(255,255,255,.1)'}}>${f[k]||''}${fk==k?html`<span class="pulse">|</span>`:''}</div></div>`;
+const PH=['Capture','CRM','Follow-up','Booking','Support'];
+return html`<div><${H} t="Simulation Lab" s="Watch one homeowner move through all three agents in real time"><div class="flex flex-wrap gap-2 items-center"><button class="btn g" onClick=${()=>sSp(sp==1?2:1)}>Speed ${sp}x</button><button class="btn" disabled=${run} onClick=${go}><${Ic} n="play" s=${16}/>${run?'Running…':ph==5?'Run again':'Run homeowner journey'}</button><button class="btn g" onClick=${reset}><${Ic} n="reset" s=${16}/>Reset</button></div></${H}>
+<div class="flex gap-1 mb-3 overflow-x-auto">${PH.map((p,i)=>html`<div class="flex-1 min-w-[84px] text-center text-xs py-1.5 rounded-lg border" style=${{borderColor:ph>=i?'#4d8dff':'rgba(255,255,255,.1)',background:ph==i?'#2f6bff33':'transparent',color:ph>=i?'#fff':'#64748b'}}>${p}</div>`)}</div>
+<div class="grid lg:grid-cols-3 gap-3">
+<div class="card p-0 overflow-hidden"><div class="bg-[#101a3c] px-3 py-2 text-[11px] text-slate-400 flex gap-1.5 items-center"><span class="w-2 h-2 rounded-full bg-red-400"></span><span class="w-2 h-2 rounded-full bg-amber-400"></span><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="ml-2 truncate">summitridgeroofing.com/free-estimate</span></div><div class="p-3"><div class="text-white font-semibold text-sm mb-2">Get your free roof estimate</div>${Fl('name','Full name')}${Fl('phone','Mobile phone')}${Fl('email','Email')}${Fl('addr','Property address')}${Fl('svc','Service needed')}${Fl('msg','Tell us about your roof',1)}<div class="rounded-lg text-center text-sm font-semibold py-2 mt-1" style=${{background:sub==2?'#16a34a':'#f59e0b',color:'#04101f',transform:sub==1?'scale(.97)':'none'}}>${sub==0?'Request my estimate':sub==1?'Sending…':'✓ Request received'}</div></div></div>
+<div class="space-y-3"><div class="card"><div class="font-semibold text-white text-sm mb-2">Agent activity log</div><div ref=${cr} class="h-52 overflow-y-auto space-y-1.5">${lg.length?lg.map((x,i)=>html`<div key=${i} class="pop text-xs flex gap-2"><span class="text-slate-500 shrink-0 w-10">${x.ts}</span><span class="shrink-0 font-semibold w-11" style=${{color:x.a=='crm'?'#a78bfa':AG[x.a].c}}>${x.a=='crm'?'CRM':AG[x.a].n}</span><span class="text-slate-300">${x.t}</span></div>`):html`<p class="text-xs text-slate-500">Waiting for the first submission. Press Run.</p>`}</div></div>
+<div class="card"><div class="flex justify-between items-center mb-2"><span class="font-semibold text-white text-sm">CRM record</span>${rec?html`<${Badge} s=${rec.st}/>`:''}</div>${rec?html`<div class="pop text-xs text-slate-300 space-y-1"><div><b class="text-white">${rec.id}</b> · ${rec.name}</div><div>${rec.city} · ${rec.src}</div><div>${rec.svc}</div><div>Lead score <b class="text-emerald-400">${rec.score}</b> · Est. value <b class="text-amber-300">$${rec.val.toLocaleString()}</b></div></div>`:html`<p class="text-xs text-slate-500">No record yet.</p>`}</div></div>
+<div class="card flex flex-col items-center"><div class="w-full max-w-[280px] rounded-[26px] border-4 border-slate-600 bg-[#080f26] flex flex-col h-[400px] overflow-hidden"><div class="text-center text-xs py-2 font-semibold" style=${{background:AG.ace.c+'33',color:'#cfe0ff'}}>Summit Ridge Roofing · SMS</div><div class="flex-1 min-h-0 p-2"><${Bub} m=${pm} tp=${tp} c=${AG.ace.c}/></div></div><div class="flex gap-2 mt-3 text-xs">${['Thu 2:00 PM','Fri 9:30 AM'].map((s,i)=>html`<span class="px-2 py-1 rounded-lg border" style=${{borderColor:sl==i?'#2dd4a0':'rgba(255,255,255,.15)',background:sl==i?'#2dd4a022':'transparent',color:ph>=3?'#e2e8f0':'#475569'}}>${s}${sl==i?' ✓':''}</span>`)}</div></div></div>
+<div class="card mt-3"><div class="font-semibold text-white text-sm mb-2">Vera · website chat widget</div><div class="h-56"><${Bub} m=${vz} tp=${vt} c=${AG.vera.c}/></div></div>
+${ph==5?html`<div class="card mt-3 pop text-sm text-slate-200" style=${{borderColor:'#2dd4a066'}}>Journey complete. The lead was captured, scored, qualified and booked in under a minute with no staff effort, and one unusual customer question went to a human. Check the CRM, Ace calendar and Exception Center to see the results.</div>`:''}</div>`}
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
+</script></body></html>
